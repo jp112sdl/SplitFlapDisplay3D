@@ -37,6 +37,7 @@ JsonSettings settings = JsonSettings("config", {
     {"displayOffset", JsonSetting(0)},
     {"sdaPin", JsonSetting(8)},
     {"sclPin", JsonSetting(9)},
+    {"i2cClock", JsonSetting(100000)}, // PCF8574 is specified for 100 kHz max
     {"stepsPerRot", JsonSetting(2048)},
     {"maxVel", JsonSetting(15.0f)},
     {"charset", JsonSetting(37)},
@@ -53,6 +54,10 @@ SplitFlapMqtt splitflapMqtt(settings, wifiClient);
 void setup() {
     // put your setup code here, to run once:
     Serial.begin(SERIAL_SPEED);
+
+    // first thing: switch off all stepper coils (PCF8574 outputs are HIGH after power-up)
+    settings.init();
+    display.releaseMotorsEarly();
 
 #ifdef STARTUP_DELAY
     delay(STARTUP_DELAY);

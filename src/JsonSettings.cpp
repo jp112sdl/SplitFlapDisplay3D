@@ -3,6 +3,16 @@
 #include <ArduinoJson.h>
 #include <sstream>
 
+void JsonSettings::init() {
+    preferences.begin(name, false); // read-write open creates the namespace on first boot
+    bool fresh = ! preferences.isKey("name");
+    preferences.end();
+
+    if (fresh) {
+        fromJson(toJson()); // store all defaults once, so later reads don't log NOT_FOUND errors
+    }
+}
+
 String JsonSettings::getString(const char *key) {
     preferences.begin(name, true);
     String value = preferences.getString(key, this->find(key).strDefault);

@@ -12,6 +12,17 @@ const char SplitFlapModule::ExtendedChars[48] = {
     '5', '6', '7', '8', '9', '\'', ':', '?', '!', '.', '-', '/', '$', '@', '#', '%',
 };
 
+// Full step sequence (two coils energized) as PCF8574 output bits:
+// IN1 = P7, IN2 = P6, IN3 = P5, IN4 = P4.
+// Same rotation direction as the original PCF8575 wiring
+// (original: P04=IN1, P03=IN2, P02=IN3, P01=IN4).
+const uint8_t SplitFlapModule::stepPattern[4] = {
+    0b00110000, // IN3 + IN4
+    0b10010000, // IN4 + IN1
+    0b11000000, // IN1 + IN2
+    0b01100000, // IN2 + IN3
+};
+
 bool hasErrored = false;
 
 // Default Constructor
@@ -31,10 +42,9 @@ SplitFlapModule::SplitFlapModule(
     numChars = (charsetSize == 48) ? 48 : 37;
 }
 
-void SplitFlapModule::writeIO(uint16_t data) {
+void SplitFlapModule::writeIO(uint8_t data) {
     Wire.beginTransmission(address);
-    Wire.write(data & 0xFF);        // Send lower byte
-    Wire.write((data >> 8) & 0xFF); // Send upper byte
+    Wire.write(data);
 
     byte error = Wire.endTransmission();
 
@@ -61,10 +71,7 @@ void SplitFlapModule::init() {
         currentPosition += stepSize;
     }
 
-    uint16_t initState = 0b1111111111100001; // Pin 15 (17) as INPUT, Pins 1-4 as OUTPUT
-    writeIO(initState);
-
-    stop();                                  // Write all motor coil inputs LOW
+    writeIO(IDLE_STATE); // P0 HIGH -> input for hall sensor, P4-P7 LOW -> coils off
 
     int initDelay = 100;
 
@@ -92,8 +99,7 @@ int SplitFlapModule::getCharPosition(char inputChar) {
 }
 
 void SplitFlapModule::stop() {
-    uint16_t stepState = 0b1111111111100001;
-    writeIO(stepState);
+    writeIO(IDLE_STATE);
 }
 
 void SplitFlapModule::start() {
@@ -102,25 +108,9 @@ void SplitFlapModule::start() {
 }
 
 void SplitFlapModule::step(bool updatePosition) {
-    uint16_t stepState;
-    switch (stepNumber) {
-        case 0:
-            stepState = 0b1111111111100111;
-            writeIO(stepState);
-            break;
-        case 1:
-            stepState = 0b1111111111110011;
-            writeIO(stepState);
-            break;
-        case 2:
-            stepState = 0b1111111111111001;
-            writeIO(stepState);
-            break;
-        case 3:
-            stepState = 0b1111111111101101;
-            writeIO(stepState);
-            break;
-    }
+    // keep P0..P3 HIGH so the hall sensor input on P0 keeps working
+    writeIO(IDLE_STATE | (stepPattern[stepNumber] & COIL_MASK));
+
     if (updatePosition) {
         position = (position + 1) % stepsPerRot;
         stepNumber = (stepNumber + 1) % 4;
@@ -132,17 +122,9 @@ bool SplitFlapModule::readHallEffectSensor() {
         return false;
     }
 
-    uint8_t requestBytes = 2;
-    Wire.requestFrom(address, requestBytes);
-    // Make sure the data is available
-    if (Wire.available() == 2) {
-        uint16_t inputState = 0;
-
-        // Read the two bytes and combine them into a 16-bit value
-        inputState = Wire.read();             // Read the lower byte
-        inputState |= (Wire.read() << 8);     // Read the upper byte and shift it left
-
-        return (inputState & (1 << 15)) != 0; // If bit is 15, return HIGH, else LOW
+    if (Wire.requestFrom(address, (uint8_t) 1) == 1) {
+        uint8_t inputState = Wire.read();
+        return (inputState & (1 << HALL_BIT)) != 0; // HIGH -> true, LOW -> false (same logic as original)
     }
     return false;
 }

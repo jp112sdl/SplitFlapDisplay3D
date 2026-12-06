@@ -6,6 +6,23 @@
 
 SplitFlapDisplay::SplitFlapDisplay(JsonSettings &settings) : settings(settings) {}
 
+// The PCF8574 powers up with all outputs HIGH, which makes the ULN2003 energize every coil
+// (~100 mA per coil, ~400 mA per module). Write the idle state to all configured modules as
+// early as possible, before WiFi setup and the startup delay.
+void SplitFlapDisplay::releaseMotorsEarly() {
+    int count = constrain(settings.getInt("moduleCount"), 0, MAX_MODULES);
+    std::vector<int> addresses = settings.getIntVector("moduleAddresses");
+    int i2cClock = constrain(settings.getInt("i2cClock"), 10000, 400000);
+
+    Wire.begin(settings.getInt("sdaPin"), settings.getInt("sclPin"));
+    Wire.setClock(i2cClock);
+
+    for (int i = 0; i < count && i < (int) addresses.size(); i++) {
+        SplitFlapModule(addresses[i], 2048, 0, 0, 37).stop(); // stop() only writes the idle state
+    }
+    Serial.printf("Motors released early (%d modules)\n", count);
+}
+
 void SplitFlapDisplay::init() {
     numModules = settings.getInt("moduleCount");
     stepsPerRot = settings.getInt("stepsPerRot");
@@ -40,8 +57,11 @@ void SplitFlapDisplay::init() {
     SDAPin = settings.getInt("sdaPin");
     SCLPin = settings.getInt("sclPin");
 
+    int i2cClock = constrain(settings.getInt("i2cClock"), 10000, 400000);
+
     Wire.begin(SDAPin, SCLPin);
-    Wire.setClock(400000);
+    Wire.setClock(i2cClock);
+    Serial.printf("I2C: SDA=%d SCL=%d @ %d Hz\n", SDAPin, SCLPin, i2cClock);
 
     for (uint8_t i = 0; i < numModules; i++) {
         modules[i].init();

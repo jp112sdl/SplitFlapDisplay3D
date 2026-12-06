@@ -90,6 +90,7 @@ class SplitFlapWebServer {
     String writtenString;    // string for whatever is currently written to the display
 
     bool rebootRequired;
+    bool factoryResetRequired = false; // also wipe WiFi driver data + PHY calibration, then reboot
     bool attemptReconnect;
     unsigned long lastCheckWifiTime;
     int wifiCheckInterval;

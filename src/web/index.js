@@ -163,11 +163,11 @@ document.addEventListener("alpine:init", () => {
             this.multiWords.splice(index, 1);
         },
 
-        save() {
+        save(reboot = false) {
             this.saving = true;
             this.errors = {};
 
-            fetch("/settings", {
+            fetch(reboot ? "/settings?reboot=1" : "/settings", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(this.settings),
@@ -180,6 +180,9 @@ document.addEventListener("alpine:init", () => {
                         setTimeout(() => {
                             window.location.href = data.redirect;
                         }, 10000);
+                    } else if (data.rebooting) {
+                        // display restarts; reload the page once it is back
+                        setTimeout(() => window.location.reload(), 10000);
                     }
                 })
                 .catch(() =>
@@ -190,7 +193,9 @@ document.addEventListener("alpine:init", () => {
 
         reset() {
             if (
-                confirm("Are you sure you want to reset settings to defaults?")
+                confirm(
+                    "Are you sure you want to reset settings to defaults? This also clears the stored WiFi data and reboots the display.",
+                )
             ) {
                 fetch("/settings/reset", { method: "POST" })
                     .then((res) => res.json())

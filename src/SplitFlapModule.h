@@ -36,11 +36,18 @@ class SplitFlapModule {
     int stepsPerRot;                // number of steps per rotation
     bool hasErrored = false;        // flag to indicate if an error has occurred
 
-    void writeIO(uint16_t data);    // write to motor in pins
+    void writeIO(uint8_t data);     // write to motor in pins
 
     int magnetPosition;             // altered by offsets
-    static const int motorPins[];   // Array of motor pins
-    static const int HallEffectPIN; // Hall Effect Sensor Pin (On PCF8575)
+
+    // PCF8574 pin mapping:
+    //   P7..P4 -> ULN2003 IN1..IN4
+    //   P0     <- hall effect sensor output
+    //   P1..P3 unused
+    static const uint8_t IDLE_STATE = 0x0F; // P0..P3 HIGH (quasi-bidirectional -> usable as input), coils off
+    static const uint8_t COIL_MASK = 0xF0;  // P4..P7
+    static const uint8_t HALL_BIT = 0;      // P0
+    static const uint8_t stepPattern[4];    // coil patterns for full stepping (two-phase on)
 
     const char *chars;              // pointer to active character set
     int charPositions[48];          // support up to 48 characters
@@ -51,20 +58,9 @@ class SplitFlapModule {
     static const char ExtendedChars[48];
 };
 
-// //PINs on the PCF8575 Board
-// #define P00  	0
-// #define P01  	1
-// #define P02  	2
-// #define P03  	3
-// #define P04  	4
-// #define P05  	5
-// #define P06  	6
-// #define P07  	7
-// #define P10  	8
-// #define P11  	9
-// #define P12  	10
-// #define P13  	11
-// #define P14  	12
-// #define P15  	13
-// #define P16  	14
-// #define P17  	15
+// PCF8574 pins
+// P7 -> IN1
+// P6 -> IN2
+// P5 -> IN3
+// P4 -> IN4
+// P0 <- Hall effect sensor OUT

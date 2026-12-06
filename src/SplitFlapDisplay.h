@@ -14,6 +14,7 @@ class SplitFlapDisplay {
   public:
     SplitFlapDisplay(JsonSettings &settings);
 
+    void releaseMotorsEarly();             // de-energize all coils right after boot (PCF8574 powers up HIGH)
     void init();
     void writeString(
         String inputString, float speed = MAX_RPM,

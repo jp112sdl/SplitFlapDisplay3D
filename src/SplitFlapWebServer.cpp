@@ -2,6 +2,8 @@
 
 #include <ArduinoJson.h>
 #include <AsyncJson.h>
+#include <esp_phy_init.h>
+#include <esp_wifi.h>
 
 #define AP_SSID "Split Flap Display"
 
@@ -182,6 +184,24 @@ bool SplitFlapWebServer::loadWiFiCredentials() {
 }
 
 void SplitFlapWebServer::checkRebootRequired() {
+    if (factoryResetRequired) {
+        Serial.println("Factory reset: clearing WiFi driver data and PHY calibration...");
+        delay(1000); // let the HTTP response go out
+
+        // Settings in the "config" namespace were already cleared by the request handler.
+        // Additionally wipe what the WiFi driver keeps in NVS (stored STA/AP config, cached keys,
+        // channel/BSSID) and the RF calibration data. Stale data there can prevent the ESP from
+        // joining a network even though the network is visible (AUTH_EXPIRE).
+        esp_err_t err = esp_wifi_restore();
+        Serial.printf("esp_wifi_restore: %s\n", esp_err_to_name(err));
+        err = esp_phy_erase_cal_data_in_nvs();
+        Serial.printf("esp_phy_erase_cal_data_in_nvs: %s\n", esp_err_to_name(err));
+
+        Serial.println("Restarting...");
+        delay(200);
+        ESP.restart();
+    }
+
     if (rebootRequired) {
         Serial.println("Reboot required. Restarting...");
         delay(1000);
@@ -323,7 +343,9 @@ void SplitFlapWebServer::startWebServer() {
             tempFilename.replace(".gz", "");
             filename = tempFilename.c_str();
 
-            server.serveStatic(filename, LittleFS, filename, "max-age=600");
+            // "no-cache": browser keeps the file but revalidates it on every load (ETag -> 304),
+            // so a new web UI uploaded via OTA/USB shows up immediately instead of after 10 minutes
+            server.serveStatic(filename, LittleFS, filename, "no-cache");
         }
         file = root.openNextFile();
     }
@@ -336,12 +358,13 @@ void SplitFlapWebServer::startWebServer() {
         settings.reset();
 
         JsonDocument response;
-        response["message"] = "Settings reset successfully! Reconnect to the " + String(AP_SSID) + " network";
+        response["message"] = "Settings and stored WiFi data reset. Rebooting... Reconnect to the " +
+            String(AP_SSID) + " network";
         response["persistent"] = true;
 
         request->send(200, "application/json", response.as<String>());
 
-        this->attemptReconnect = true;
+        this->factoryResetRequired = true; // handled in loop() via checkRebootRequired()
     });
 
     server.addHandler(new AsyncCallbackJsonWebHandler(
@@ -372,6 +395,11 @@ void SplitFlapWebServer::startWebServer() {
             response["message"] = "Settings updated successfully, OTA Password has changed. Rebooting...";
         }
 
+        if (json["i2cClock"].is<int>() && json["i2cClock"].as<int>() != settings.getInt("i2cClock")) {
+            rebootRequired = true; // I2C bus is initialised once at startup
+            response["message"] = "Settings updated successfully, I2C clock has changed. Rebooting...";
+        }
+
         if (json["mdns"].is<String>() && json["mdns"].as<String>() != settings.getString("mdns")) {
             reconnect = true;
             response["message"] =
@@ -397,8 +425,16 @@ void SplitFlapWebServer::startWebServer() {
             return request->send(400, "application/json", response.as<String>());
         }
 
+        // "Save & Reboot" button: POST /settings?reboot=1
+        if (request->hasParam("reboot")) {
+            rebootRequired = true;
+            reconnect = false; // the reboot reconnects anyway
+            response["message"] = "Settings saved successfully. Rebooting...";
+            response["rebooting"] = true;
+        }
+
         response["type"] = "success";
-        response["persistent"] = reconnect;
+        response["persistent"] = reconnect || rebootRequired;
 
         request->send(200, "application/json", response.as<String>());
 

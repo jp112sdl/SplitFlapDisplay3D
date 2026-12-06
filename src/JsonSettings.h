@@ -11,6 +11,8 @@ class JsonSettings {
   public:
     JsonSettings(const char *name, std::map<String, JsonSetting> map) : name(name), map(map) {}
 
+    void init(); // create NVS namespace and store defaults on first boot (avoids NOT_FOUND log spam)
+
     String getString(const char *key);
     int getInt(const char *key);
     float getFloat(const char *key);
