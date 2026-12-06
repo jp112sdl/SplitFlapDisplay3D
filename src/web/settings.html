@@ -621,6 +621,29 @@
 
                     <div>
                         <label
+                            for="powerSave"
+                            class="block text-left text-lg mt-4"
+                            >Power Save</label
+                        >
+                        <select
+                            class="w-full p-3.5 mt-2 text-lg border border-gray-600 rounded-md text-center bg-neutral-700 text-white"
+                            x-model.number="settings.powerSave"
+                            id="powerSave"
+                            title="WiFi modem sleep and 80 MHz CPU clock. Saves ~50 mA, web interface reacts slightly slower."
+                        >
+                            <option value="0">Off</option>
+                            <option value="1">On (WiFi sleep, 80 MHz)</option>
+                        </select>
+                        <div
+                            class="w-full p-3 mt-2 text-sm text-white bg-red-700 rounded-md"
+                            x-cloak
+                            x-show="errors.key === 'powerSave'"
+                            x-text="errors.message"
+                        ></div>
+                    </div>
+
+                    <div>
+                        <label
                             for="displayOffset"
                             class="block text-left text-lg mt-4"
                             >Display Offset</label

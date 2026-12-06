@@ -38,6 +38,7 @@ JsonSettings settings = JsonSettings("config", {
     {"sdaPin", JsonSetting(8)},
     {"sclPin", JsonSetting(9)},
     {"i2cClock", JsonSetting(100000)}, // PCF8574 is specified for 100 kHz max
+    {"powerSave", JsonSetting(0)},     // 1 = WiFi modem sleep + 80 MHz CPU
     {"stepsPerRot", JsonSetting(2048)},
     {"maxVel", JsonSetting(15.0f)},
     {"charset", JsonSetting(37)},
@@ -58,6 +59,12 @@ void setup() {
     // first thing: switch off all stepper coils (PCF8574 outputs are HIGH after power-up)
     settings.init();
     display.releaseMotorsEarly();
+
+    // power save: lower CPU clock (80 MHz is the minimum that still allows WiFi)
+    if (settings.getInt("powerSave")) {
+        setCpuFrequencyMhz(80);
+    }
+    Serial.printf("Power save: %s, CPU %u MHz\n", settings.getInt("powerSave") ? "on" : "off", getCpuFrequencyMhz());
 
 #ifdef STARTUP_DELAY
     delay(STARTUP_DELAY);

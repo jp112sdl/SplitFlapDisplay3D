@@ -283,7 +283,10 @@ bool SplitFlapWebServer::connectToWifi() {
         // actual network
         WiFi.setAutoReconnect(true);
         WiFi.persistent(true); // Saves Wi-Fi settings to flash memory
-        WiFi.setSleep(false);
+        // power save: modem sleep (radio sleeps between AP beacons), otherwise radio always on
+        bool powerSave = settings.getInt("powerSave");
+        WiFi.setSleep(powerSave);
+        Serial.printf("WiFi modem sleep: %s\n", powerSave ? "on" : "off");
         Serial.println("Connected to Wi-Fi!");
         Serial.println("IP Address: http://" + WiFi.localIP().toString());
         return true;
@@ -393,6 +396,11 @@ void SplitFlapWebServer::startWebServer() {
         if (json["otaPass"].is<String>() && json["otaPass"].as<String>() != settings.getString("otaPass")) {
             rebootRequired = true; // OTA password change can only be applied by rebooting
             response["message"] = "Settings updated successfully, OTA Password has changed. Rebooting...";
+        }
+
+        if (json["powerSave"].is<int>() && json["powerSave"].as<int>() != settings.getInt("powerSave")) {
+            rebootRequired = true; // CPU clock and WiFi sleep mode are set at startup
+            response["message"] = "Settings updated successfully, power save mode has changed. Rebooting...";
         }
 
         if (json["i2cClock"].is<int>() && json["i2cClock"].as<int>() != settings.getInt("i2cClock")) {
