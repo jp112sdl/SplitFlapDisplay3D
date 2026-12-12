@@ -2,7 +2,6 @@
 
 #include "JsonSettings.h"
 #include "SplitFlapModule.h"
-#include "SplitFlapMqtt.h"
 
 SplitFlapDisplay::SplitFlapDisplay(JsonSettings &settings) : settings(settings) {}
 
@@ -216,10 +215,18 @@ void SplitFlapDisplay::writeString(String inputString, float speed, bool centeri
         targetPositions[i] = modules[i].getCharPosition(currentChar);
     }
     moveTo(targetPositions, speed);
+}
 
-    if (mqtt && mqtt->isConnected()) {
-        mqtt->publishState(displayString);
+bool SplitFlapDisplay::canDisplay(const String &str) {
+    if (numModules == 0) {
+        return true;
     }
+    for (unsigned int i = 0; i < str.length(); i++) {
+        if (! modules[0].hasChar(str[i])) {
+            return false;
+        }
+    }
+    return true;
 }
 
 void SplitFlapDisplay::moveTo(int targetPositions[], float speed, bool releaseMotors) {
@@ -333,8 +340,4 @@ void SplitFlapDisplay::stopMotors() {
     for (int i = 0; i < numModules; i++) {
         modules[i].stop();
     }
-}
-
-void SplitFlapDisplay::setMqtt(SplitFlapMqtt *mqttHandler) {
-    mqtt = mqttHandler;
 }

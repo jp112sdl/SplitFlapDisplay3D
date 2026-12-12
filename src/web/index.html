@@ -37,6 +37,7 @@
                 <option value="3">Time</option>
                 <!--        <option value="4">Count</option>-->
                 <option value="6">Custom Text</option>
+                <option value="7">URL</option>
                 <option value="5">Random</option>
             </select>
 
@@ -159,6 +160,23 @@
                         </div>
                     </div>
                 </div>
+            </template>
+
+            <template x-if="settings.mode == 7">
+                <p class="w-full text-left text-sm text-neutral-400 break-all">
+                    <span x-show="settings.pollUrl">
+                        Fetches
+                        <span
+                            class="text-neutral-200"
+                            x-text="settings.pollUrl"
+                        ></span>
+                        every
+                        <span x-text="settings.pollInterval"></span>&nbsp;s.
+                    </span>
+                    <span x-show="!settings.pollUrl" class="text-amber-500">
+                        No URL configured yet, set it in the Settings.
+                    </span>
+                </p>
             </template>
 
             <button

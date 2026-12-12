@@ -98,6 +98,16 @@ int SplitFlapModule::getCharPosition(char inputChar) {
     return 0; // Character not found, return blank
 }
 
+bool SplitFlapModule::hasChar(char inputChar) const {
+    inputChar = toupper(inputChar);
+    for (int i = 0; i < numChars; i++) {
+        if (chars[i] == inputChar) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void SplitFlapModule::stop() {
     writeIO(IDLE_STATE);
 }

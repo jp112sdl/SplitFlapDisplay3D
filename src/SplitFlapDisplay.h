@@ -8,8 +8,6 @@
 #define MAX_MODULES 8 // for memory allocation, update if more modules
 #define MAX_RPM 15.0f
 
-class SplitFlapMqtt;
-
 class SplitFlapDisplay {
   public:
     SplitFlapDisplay(JsonSettings &settings);
@@ -35,7 +33,7 @@ class SplitFlapDisplay {
     void testRandom(float speed = MAX_RPM);
     int getNumModules() { return numModules; }
     int getCharsetSize() const { return charSetSize; }
-    void setMqtt(SplitFlapMqtt *mqttHandler);
+    bool canDisplay(const String &str); // true if every character exists in the character set
 
   private:
     JsonSettings &settings;
@@ -57,6 +55,4 @@ class SplitFlapDisplay {
     int magnetPosition; // position of drum wheel when magnet is detected
     int SDAPin;         // SDA pin
     int SCLPin;         // SCL pin
-
-    SplitFlapMqtt *mqtt = nullptr;
 };

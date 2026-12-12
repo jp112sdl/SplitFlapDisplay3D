@@ -5,11 +5,18 @@
 
 void JsonSettings::init() {
     preferences.begin(name, false); // read-write open creates the namespace on first boot
-    bool fresh = ! preferences.isKey("name");
+    bool missing = false;           // first boot, or settings added by a firmware update
+    for (const auto &kv : map) {
+        if (! preferences.isKey(kv.first.c_str())) {
+            missing = true;
+            break;
+        }
+    }
     preferences.end();
 
-    if (fresh) {
-        fromJson(toJson()); // store all defaults once, so later reads don't log NOT_FOUND errors
+    if (missing) {
+        // store current values + defaults for missing keys, so later reads don't log NOT_FOUND errors
+        fromJson(toJson());
     }
 }
 
@@ -113,6 +120,11 @@ bool JsonSettings::fromJson(JsonDocument settings) {
 
     for (JsonPair kv : settings.as<JsonObject>()) {
         const char *key = kv.key().c_str();
+        if (this->map.find(key) == this->map.end()) {
+            // e.g. a setting removed from the firmware but still sent by an old web UI
+            Serial.printf("Ignoring unknown setting '%s'\n", key);
+            continue;
+        }
         JsonSetting setting = this->find(key);
 
         if (! setting.validate(kv.value().as<String>())) {

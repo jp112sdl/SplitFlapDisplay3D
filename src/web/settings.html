@@ -286,30 +286,26 @@
             <h2
                 class="text-xl font-semibold text-left w-full border-b border-gray-600 pb-2 mt-10 mb-2 flex justify-between"
             >
-                MQTT Settings
+                URL Polling
                 <button
                     type="button"
                     class="ml-1 text-sm text-gray-400 hover:text-white cursor-pointer transition-colors"
                     @click="$dispatch('open-help', {
-        title: 'Home Assistant MQTT Help',
+        title: 'URL Polling Help',
         content: `
-            <p><strong>Home Assistant Integration:</strong></p>
-            <ul class='list-disc list-inside pl-2'>
-                <li>Make sure MQTT is enabled in Home Assistant and a broker (like Mosquitto) is installed and running.</li>
-                <li>Use your Home Assistant MQTT broker settings for <strong>Server</strong>, <strong>Port</strong>, <strong>Username</strong>, and <strong>Password</strong>.</li>
-                <li>After saving settings, the display will automatically connect and publish state to the MQTT topic you’ve configured.</li>
+            <p>In the <strong>URL</strong> mode the display fetches a text from the URL below at the given interval and shows it.</p>
+            <ul class='list-disc list-inside pl-2 mt-2'>
+                <li>Plain text responses are shown as they are, surrounding quotes are removed.</li>
+                <li>Homematic XML-API / script responses are supported: the value between <code>&lt;ret&gt;</code> and <code>&lt;/ret&gt;</code> is shown.</li>
+                <li>Example: <code>http://ccu:8181/a.exe?ret=dom.GetObject(%22SV_Temp%22).Value()</code></li>
+                <li>Only http:// is supported. The value must fit on the modules and use characters of the selected character set.</li>
             </ul>
-
-            <p class='mt-2'><strong>Auto-Discovery:</strong></p>
+            <p class='mt-2'><strong>Error codes on the display:</strong></p>
             <ul class='list-disc list-inside pl-2'>
-                <li>This device supports Home Assistant MQTT auto-discovery.</li>
-                <li>Entities will appear automatically under <em>Settings → Devices & Services → MQTT</em>.</li>
-                <li>If you change the display name or topic, entities may be re-created with new IDs in Home Assistant.</li>
+                <li><strong>E&lt;code&gt;</strong>: HTTP error, e.g. <strong>E404</strong> = not found.</li>
+                <li><strong>ERR1</strong>: the response can't be shown (empty, null, too long, unsupported characters).</li>
+                <li><strong>ERR0</strong>: any other error (no URL, no WiFi, invalid URL, no connection, timeout).</li>
             </ul>
-
-            <p class='mt-2 text-xs italic text-gray-400'>
-                If entities don't appear, restart Home Assistant or verify the MQTT integration is correctly configured with discovery enabled.
-            </p>
         `
     })"
                 >
@@ -330,60 +326,52 @@
                 </button>
             </h2>
 
+            <label class="block text-left text-lg mt-4" for="pollUrl"
+                >URL</label
+            >
+            <input
+                class="w-full p-3 mt-2 text-lg border border-gray-600 rounded-md text-center bg-neutral-700 text-gray-100"
+                type="text"
+                id="pollUrl"
+                x-model="settings.pollUrl"
+                placeholder="http://..."
+            />
+            <div
+                class="w-full p-3 mt-2 text-sm text-white bg-red-700 rounded-md"
+                x-cloak
+                x-show="errors.key === 'pollUrl'"
+                x-text="errors.message"
+            ></div>
+
             <div class="gap-2 grid grid-cols-2">
                 <div>
                     <label
                         class="block text-left text-lg mt-4"
-                        for="mqtt_server"
-                        >MQTT Server</label
-                    >
-                    <input
-                        class="w-full p-3 mt-2 text-lg border border-gray-600 rounded-md text-center bg-neutral-700 text-gray-100"
-                        type="text"
-                        id="mqtt_server"
-                        x-model="settings.mqtt_server"
-                        placeholder="e.g. 192.168.1.10"
-                    />
-                </div>
-
-                <div>
-                    <label class="block text-left text-lg mt-4" for="mqtt_port"
-                        >MQTT Port</label
+                        for="pollInterval"
+                        >Interval (seconds)</label
                     >
                     <input
                         class="w-full p-3 mt-2 text-lg border border-gray-600 rounded-md text-center bg-neutral-700 text-gray-100"
                         type="number"
-                        id="mqtt_port"
-                        x-model="settings.mqtt_port"
-                        placeholder="1883"
-                    />
-                </div>
-            </div>
-
-            <div class="gap-2 grid grid-cols-2">
-                <div>
-                    <label class="block text-left text-lg mt-4" for="mqtt_user">
-                        MQTT Username
-                    </label>
-                    <input
-                        class="w-full p-3 mt-2 text-lg border border-gray-600 rounded-md text-center bg-neutral-700 text-gray-100"
-                        type="text"
-                        id="mqtt_user"
-                        x-model="settings.mqtt_user"
-                        placeholder="optional"
+                        id="pollInterval"
+                        min="5"
+                        x-model.number="settings.pollInterval"
+                        placeholder="300"
                     />
                 </div>
                 <div>
-                    <label class="block text-left text-lg mt-4" for="mqtt_pass">
-                        MQTT Password
-                    </label>
-                    <input
-                        class="w-full p-3 mt-2 text-lg border border-gray-600 rounded-md text-center bg-neutral-700 text-gray-100"
-                        type="password"
-                        id="mqtt_pass"
-                        x-model="settings.mqtt_pass"
-                        placeholder="optional"
-                    />
+                    <label class="block text-left text-lg mt-4" for="pollAlign"
+                        >Alignment</label
+                    >
+                    <select
+                        class="w-full p-3.5 mt-2 text-lg border border-gray-600 rounded-md text-center bg-neutral-700 text-white"
+                        x-model.number="settings.pollAlign"
+                        id="pollAlign"
+                    >
+                        <option value="0">Left</option>
+                        <option value="1">Center</option>
+                        <option value="2">Right</option>
+                    </select>
                 </div>
             </div>
 
